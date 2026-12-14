@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مختبر مقياس الرسم التفاعلي | مهندسو المستقبل</title>
+<meta name="claude:search" content="مختبر رياضيات تفاعلي عن مقياس الرسم. يسحب الطالب مسطرة على خرائط لمدن سعودية وخليجية ليحسب المسافة الفعلية بالتناسب، ويرسم مخططاً على شبكة مربعات بمقاييس مختلفة، ويكبّر خلية تحت مجهر افتراضي. واجهة عربية بألوان كحلية وذهبية وتبويبات ثلاثة.">
+<style>
+  :root {
+    --navy: #14243E;
+    --teal: #0F766E;
+    --teal-bright: #14B8A6;
+    --gold: #D49B38;
+    --gold-light: #FDE68A;
+    --cream: #FFFDF7;
+    --emerald: #16A34A;
+    --coral: #E11D48;
+    --plum: #7C3AED;
+    --ink: #1E293B;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; font-family: 'Dubai', 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body {
+    margin: 0; padding: 0;
+    background: linear-gradient(135deg, #0D1B30 0%, #133A4A 50%, #0E2942 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #confettiCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 999;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 12px 26px;
+    background: rgba(15, 29, 52, 0.94);
+    border-bottom: 3px solid var(--gold);
+    color: #fff;
+    position: sticky; top: 0; z-index: 60;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .mascot-mini {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 2.5px solid var(--gold-light);
+    background: #fff; object-fit: cover;
+    animation: floatY 3s ease-in-out infinite;
+    box-shadow: 0 4px 14px rgba(212,155,56,0.45);
+  }
+  @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .brand h1 { margin: 0; font-size: 24px; color: var(--gold-light); }
+  .brand p { margin: 0; font-size: 14px; color: #CBD5E1; }
+
+  .hud-right { display: flex; align-items: center; gap: 12px; }
+  .speech-bubble {
+    background: #FEF3C7; color: #78350F;
+    padding: 8px 16px; border-radius: 16px;
+    font-size: 15px; font-weight: bold;
+    border: 2px solid var(--gold);
+    max-width: 340px;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .stars-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--gold), #B45309);
+    border: 2px solid var(--gold-light);
+    padding: 9px 20px; border-radius: 999px;
+    font-size: 18px; font-weight: bold; color: #fff;
+    box-shadow: 0 4px 16px rgba(212,155,56,0.4);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+    padding: 18px 20px 10px;
+  }
+  .tab-btn {
+    border: 2px solid rgba(255,255,255,0.28);
+    background: rgba(255,255,255,0.1);
+    color: #fff; padding: 11px 24px; border-radius: 999px;
+    font-size: 18px; font-weight: bold; cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.22); transform: translateY(-3px); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    color: #fff; border-color: #FEF3C7;
+    box-shadow: 0 8px 22px rgba(245,158,11,0.45);
+  }
+
+  .container { max-width: 1280px; margin: 10px auto 36px; padding: 0 20px; }
+  .panel {
+    display: none;
+    background: var(--cream);
+    border-radius: 26px;
+    padding: 24px;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.4);
+    border: 3px solid rgba(212,155,56,0.55);
+  }
+  .panel.active { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Visual Story Banner inside each Lab */
+  .hero-strip {
+    display: grid; grid-template-columns: 290px 1fr; gap: 20px; align-items: center;
+    background: linear-gradient(135deg, #14243E, #0F5156);
+    border-radius: 20px; padding: 14px 18px; margin-bottom: 20px;
+    color: #fff; border: 2px solid var(--gold);
+    box-shadow: 0 10px 24px rgba(20,36,62,0.22);
+  }
+  @media (max-width: 820px) { .hero-strip { grid-template-columns: 1fr; } }
+  .hero-img-wrap {
+    position: relative; border-radius: 14px; overflow: hidden;
+    border: 2.5px solid var(--gold-light); height: 158px; background: #0B192C;
+  }
+  .hero-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+  .hero-img-wrap:hover img { transform: scale(1.05); }
+  .hero-img-cap {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(14,26,47,0.82); color: var(--gold-light);
+    font-size: 13px; font-weight: bold; padding: 4px 10px; text-align: center;
+  }
+  .hero-info h2 { margin: 0 0 6px; font-size: 25px; color: var(--gold-light); }
+  .hero-info p { margin: 0 0 8px; font-size: 16px; color: #E2E8F0; line-height: 1.5; }
+  .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .h-badge {
+    background: rgba(20,184,166,0.22); border: 1.5px solid var(--teal-bright);
+    color: #CCFBF1; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: bold;
+  }
+
+  .lab-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 960px) { .lab-grid { grid-template-columns: 1fr; } }
+
+  /* Map Stage */
+  .map-stage {
+    position: relative; background: #E6F4F1; border-radius: 20px;
+    border: 2.5px solid #99D5C9; overflow: hidden; user-select: none;
+    box-shadow: 0 10px 26px rgba(15,118,110,0.12);
+  }
+  .map-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+    padding: 12px 16px; background: var(--navy); color: #fff;
+  }
+  .map-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .map-pill {
+    background: rgba(255,255,255,0.12); color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: bold; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .map-pill:hover { background: rgba(255,255,255,0.25); }
+  .map-pill.active { background: var(--gold); color: var(--navy); border-color: #fff; transform: scale(1.03); }
+
+  .svg-wrap { position: relative; width: 100%; height: 400px; }
+  svg.map-svg { width: 100%; height: 100%; display: block; }
+  .pulse-ring { animation: pulse 1.8s infinite; transform-origin: center; }
+  @keyframes pulse { 0% { opacity: 0.9; r: 12; } 100% { opacity: 0; r: 28; } }
+
+  /* Draggable Ruler */
+  .ruler {
+    position: absolute; left: 55px; top: 285px;
+    width: 400px; height: 64px;
+    background: linear-gradient(180deg, rgba(254,240,138,0.97), rgba(245,158,11,0.94));
+    border: 2.5px solid #92400E; border-radius: 10px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.32);
+    cursor: grab; transform-origin: 20px 14px; z-index: 25; direction: ltr;
+  }
+  .ruler:active { cursor: grabbing; }
+  .ruler-ticks { position: relative; width: 100%; height: 100%; }
+  .ruler-rotate {
+    position: absolute; right: -18px; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--navy); color: var(--gold-light);
+    border: 2.5px solid #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: ew-resize; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .ruler-label {
+    position: absolute; bottom: 5px; right: 26px;
+    font-size: 13px; font-weight: bold; color: #5C3A05; direction: rtl;
+  }
+
+  /* Cards */
+  .card {
+    background: #fff; border-radius: 18px; padding: 18px;
+    border: 2px solid #E2E8F0;
+    box-shadow: 0 6px 18px rgba(20,36,62,0.07);
+    margin-bottom: 14px;
+  }
+  .card h3 { margin: 0 0 10px; color: var(--navy); font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .scale-banner {
+    background: linear-gradient(135deg, var(--teal), #0B5550);
+    color: #fff; border-radius: 16px; padding: 14px 18px;
+    text-align: center; margin-bottom: 14px;
+    border: 2px solid var(--teal-bright);
+  }
+  .scale-banner .big { font-size: 28px; font-weight: bold; color: var(--gold-light); }
+  .prop-box {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    background: #F0FDFA; border: 2.5px dashed var(--teal); border-radius: 16px;
+    padding: 14px; margin: 12px 0; font-size: 22px; font-weight: bold;
+  }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; }
+  .frac .num { border-bottom: 3px solid var(--navy); padding: 2px 12px; color: var(--teal); }
+  .frac .den { padding: 2px 12px; color: var(--navy); }
+  .input-row { display: flex; gap: 10px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  input[type="number"] {
+    width: 115px; padding: 10px 12px; border-radius: 12px;
+    border: 2.5px solid #CBD5E1; font-size: 19px; font-weight: bold; text-align: center;
+    color: var(--navy);
+  }
+  input[type="number"]:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(20,184,166,0.18); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--teal), #0B5E58);
+    color: #fff; border: none; padding: 11px 22px; border-radius: 12px;
+    font-size: 17px; font-weight: bold; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(15,118,110,0.35); }
+  .btn-secondary {
+    background: #E2E8F0; color: var(--navy); border: none;
+    padding: 9px 16px; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
+  }
+  .feedback {
+    padding: 13px 16px; border-radius: 14px; font-size: 16px; font-weight: bold;
+    margin-top: 10px; display: none; line-height: 1.55;
+  }
+  .feedback.ok { display: block; background: #DCFCE7; color: #166534; border: 2px solid #22C55E; animation: popIn 0.3s ease; }
+  .feedback.err { display: block; background: #FEE2E2; color: #991B1B; border: 2px solid #EF4444; animation: popIn 0.3s ease; }
+
+  /* Blueprint Grid + Stamps */
+  .stamp-bar { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stamp-btn {
+    border: 2px solid #CBD5E1; background: #fff; padding: 7px 14px; border-radius: 999px;
+    font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.2s;
+  }
+  .stamp-btn.active { background: var(--navy); color: var(--gold-light); border-color: var(--gold); transform: scale(1.05); }
+  .blueprint-grid {
+    display: grid; grid-template-columns: repeat(12, 1fr);
+    gap: 2px; background: #64748B; padding: 3px; border-radius: 14px;
+    max-width: 580px; margin: 0 auto;
+  }
+  .cell {
+    aspect-ratio: 1; background: #F8FAFC; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .cell:hover { background: #DBEAFE; transform: scale(1.06); }
+  .cell.filled { background: #14B8A6; color: #fff; font-weight: bold; }
+  .cell.item { background: #FEF3C7; border: 1px solid #F59E0B; }
+
+  /* Microscope */
+  .micro-stage {
+    background: radial-gradient(circle at center, #113B44 0%, #06151C 74%);
+    border-radius: 22px; padding: 26px; text-align: center; color: #fff;
+    border: 3px solid var(--teal-bright); position: relative; overflow: hidden;
+  }
+  .cell-circle {
+    margin: 18px auto; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #6EE7B7, #0F766E 62%, #134E4A);
+    border: 5px solid #CCFBF1;
+    box-shadow: 0 0 42px rgba(20,184,166,0.65);
+    display: flex; align-items: center; justify-content: center;
+    transition: width 0.25s, height 0.25s;
+    position: relative;
+  }
+  .nucleus {
+    width: 34%; height: 34%; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FDE68A, #B45309);
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.35);
+    animation: floatY 2.5s infinite ease-in-out;
+  }
+  .chloro {
+    position: absolute; width: 12%; height: 8%; border-radius: 999px;
+    background: #A7F3D0; opacity: 0.85;
+  }
+  input[type="range"] { width: 100%; accent-color: #F59E0B; cursor: pointer; height: 10px; }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="topbar">
+  <div class="brand">
+    <img class="mascot-mini" src="img/mascot_circle.png" alt="مقياس">
+    <div>
+      <h1>📐 مختبر مقياس الرسم التفاعلي</h1>
+      <p>الصف الأول المتوسط — الدرس (٤-٧) الحصة الأولى | ربط حي بالدين والوطن والعلوم والاجتماعيات</p>
+    </div>
+  </div>
+  <div class="hud-right">
+    <div class="speech-bubble" id="mascotSpeech">👋 أهلاً يا مهندس! اسحب المسطرة الصفراء لقياس المسافة!</div>
+    <div class="stars-badge">⭐ الإنجاز: <span id="starCount">٠</span> / ٦</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('maps', this)">🗺️ ١. مختبر الخرائط والمسطرة</button>
+  <button class="tab-btn" onclick="switchTab('blueprint', this)">🏗️ ٢. مختبر المخطط الهندسي</button>
+  <button class="tab-btn" onclick="switchTab('microscope', this)">🔬 ٣. مختبر المجهر والتكبير</button>
+</div>
+
+<div class="container">
+
+  <!-- TAB 1: MAPS & DRAGGABLE RULER -->
+  <div id="tab-maps" class="panel active">
+    <div class="hero-strip">
+      <div class="hero-img-wrap">
+        <img id="mapHeroImg" src="img/makkah_train.jpg" alt="صورة تعريفية للخريطة">
+        <div class="hero-img-cap" id="mapHeroCap">🕋 طريق الحرمين بين جدة ومكة المكرمة</div>
+      </div>
+      <div class="hero-info">
+        <h2 id="mapHeroTitle">مثال (١) من الكتاب: المسافة بين جدة ومكة المكرمة</h2>
+        <p id="mapHeroDesc">اسحب المسطرة الصفراء وضع الصفر (٠) عند النقطة الأولى، واقرأ عدد السنتيمترات بدقة، ثم احسب المسافة الفعلية بالكيلومترات باستخدام التناسب!</p>
+        <div class="hero-badges">
+          <span class="h-badge" id="mapBadge1">🕋 ربط بالدين والوطن</span>
+          <span class="h-badge" id="mapBadge2">🚄 قطار الحرمين السريع</span>
+          <span class="h-badge">📏 ١ سم على الخريطة = المسافة الفعلية في المقياس</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+      <div class="map-stage">
+        <div class="map-toolbar">
+          <div class="map-pills">
+            <button class="map-pill active" onclick="loadMap('makkah', this)">🕋 مكة – جدة (مثال ١)</button>
+            <button class="map-pill" onclick="loadMap('abudhabi', this)">🌴 أبوظبي – العين (تحقق أ)</button>
+            <button class="map-pill" onclick="loadMap('riyadh', this)">🏙️ الرياض – الدمام</button>
+            <button class="map-pill" onclick="loadMap('alula', this)">🏛️ المدينة – العُلا (٢٠٣٠)</button>
+          </div>
+          <button class="btn-secondary" style="padding:6px 12px;font-size:13px;" onclick="resetRuler()">↺ إعادة المسطرة</button>
+        </div>
+
+        <div class="svg-wrap" id="svgWrap">
+          <svg class="map-svg" id="mapSvg" viewBox="0 0 680 400">
+            <defs>
+              <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+                <path d="M 34 0 L 0 0 0 34" fill="none" stroke="#C5E2DC" stroke-width="1"/>
+              </pattern>
+              <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FDF8E8"/>
+                <stop offset="100%" stop-color="#EBF7F4"/>
+              </linearGradient>
+            </defs>
+            <rect width="680" height="400" fill="url(#landGrad)"/>
+            <rect width="680" height="400" fill="url(#grid)"/>
+            <path id="seaPath" d="M 0,0 L 145,0 Q 175,120 135,235 Q 108,315 155,400 L 0,400 Z" fill="#93D5F6" opacity="0.88"/>
+            <text id="seaLabel" x="66" y="200" fill="#0C4A6E" font-size="16" font-weight="bold" text-anchor="middle">البحر الأحمر</text>
+
+            <!-- Glowing Route -->
+            <line id="routeGlow" x1="195" y1="185" x2="375" y2="185" stroke="#FDE68A" stroke-width="12" stroke-linecap="round" opacity="0.7"/>
+            <line id="routeLine" x1="195" y1="185" x2="375" y2="185" stroke="#D97706" stroke-width="5" stroke-dasharray="10,6" stroke-linecap="round"/>
+
+            <!-- Pulsing City A -->
+            <circle id="pulseA" class="pulse-ring" cx="195" cy="185" r="14" fill="none" stroke="#0F766E" stroke-width="3"/>
+            <circle id="cityACircle" cx="195" cy="185" r="12" fill="#0F766E" stroke="#fff" stroke-width="3.5"/>
+            <text id="cityAText" x="195" y="156" fill="#14243E" font-size="20" font-weight="bold" text-anchor="middle">جدة</text>
+
+            <!-- Pulsing City B -->
+            <circle id="pulseB" class="pulse-ring" cx="375" cy="185" r="14" fill="none" stroke="#E11D48" stroke-width="3"/>
+            <circle id="cityBCircle" cx="375" cy="185" r="12" fill="#E11D48" stroke="#fff" stroke-width="3.5"/>
+            <text id="cityBText" x="375" y="156" fill="#14243E" font-size="20" font-weight="bold" text-anchor="middle">مكة المكرمة</text>
+
+            <!-- Compass Rose -->
+            <g transform="translate(615, 65)">
+              <circle r="30" fill="#fff" stroke="#14243E" stroke-width="2.5" opacity="0.95"/>
+              <polygon points="0,-24 7,0 -7,0" fill="#E11D48"/>
+              <polygon points="0,24 7,0 -7,0" fill="#14243E"/>
+              <text x="0" y="-31" font-size="13" font-weight="bold" fill="#E11D48" text-anchor="middle">شمال</text>
+            </g>
+            <!-- Scale Bar on Map -->
+            <g transform="translate(455, 350)">
+              <rect x="0" y="0" width="205" height="36" rx="10" fill="#14243E"/>
+              <text id="mapScaleBadge" x="102" y="24" fill="#FDE68A" font-size="16" font-weight="bold" text-anchor="middle">المقياس: ١ سم = ٢٤ كلم</text>
+            </g>
+          </svg>
+
+          <!-- Draggable & Rotatable CM Ruler -->
+          <div class="ruler" id="ruler">
+            <div class="ruler-ticks" id="rulerTicks"></div>
+            <div class="ruler-rotate" id="rotateHandle" title="اسحب لتدوير المسطرة">↻</div>
+            <div class="ruler-label">📏 اسحب المسطرة للقياس • ↻ للتدوير</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="scale-banner">
+          <div style="font-size:15px;">مقياس رسم الخريطة الحالية</div>
+          <div class="big" id="scaleText">١ سم = ٢٤ كلم</div>
+        </div>
+
+        <div class="card">
+          <h3>📏 خطوة ١: قِس المسافة بالمسطرة</h3>
+          <p style="margin:0 0 10px; color:var(--muted); font-size:15px;">ضع الصفر (٠) على المدينة الأولى واقرأ الرقم عند المدينة الثانية:</p>
+          <div class="input-row">
+            <label style="font-weight:bold;">المسافة على الخريطة:</label>
+            <input type="number" id="measuredCm" step="0.5" min="1" max="10" placeholder="؟">
+            <span style="font-weight:bold; font-size:18px;">سم</span>
+            <button class="btn-secondary" onclick="showRulerHint()">💡 تلميح</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧮 خطوة ٢: التناسب والضرب التبادلي</h3>
+          <div class="prop-box">
+            <div class="frac">
+              <span class="num">١ سم</span>
+              <span class="den" id="propDen">٢٤ كلم</span>
+            </div>
+            <span>=</span>
+            <div class="frac">
+              <span class="num" id="propNum">؟ سم</span>
+              <span class="den">ف</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <label style="font-weight:bold;">المسافة الفعلية (ف) =</label>
+            <input type="number" id="actualKm" placeholder="؟">
+            <span style="font-weight:bold; font-size:18px;">كلم</span>
+            <button class="btn-primary" onclick="checkMapAnswer()">✔ تحقّق الآن</button>
+          </div>
+          <div id="mapFeedback" class="feedback"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: BLUEPRINT GRID BUILDER -->
+  <div id="tab-blueprint" class="panel">
+    <div class="hero-strip">
+      <div class="hero-img-wrap">
+        <img src="img/blueprint_court.jpg" alt="مخطط ملعب كرة السلة والفصل">
+        <div class="hero-img-cap">🏗️ نشاط الكتاب: مخطط ملعب كرة السلة والفصل</div>
+      </div>
+      <div class="hero-info">
+        <h2>مختبر المخطط الهندسي التفاعلي</h2>
+        <p>اختر مقياس الشبكة، ثم اختر الأداة (مساحة، برج سلة 🏀، مقعد 🪑، باب 🚪، سبورة 📋) وانقر على المربعات لتصميم مخطط غرفة الصف أو الملعب، وشاهد الأبعاد الحقيقية تُحسب تلقائياً!</p>
+        <div class="hero-badges">
+          <span class="h-badge">🏀 نشاط الكتاب</span>
+          <span class="h-badge">🏛️ ربط بمخططات رؤية ٢٠٣٠</span>
+          <span class="h-badge">📐 ٤ وحدات على الورق = ٢ متر في الحقيقة</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+      <div class="card" style="text-align:center;">
+        <div class="stamp-bar" id="unitBar">
+          <span style="font-weight:bold; align-self:center;">مقياس الشبكة:</span>
+          <button class="stamp-btn active" onclick="setUnit(0.5, this)">١ وحدة = ٠٫٥ م (الكتاب)</button>
+          <button class="stamp-btn" onclick="setUnit(1, this)">١ وحدة = ١ م</button>
+          <button class="stamp-btn" onclick="setUnit(2.5, this)">١ وحدة = ٢٫٥ م (للملعب)</button>
+        </div>
+        <div class="stamp-bar">
+          <button class="stamp-btn active" onclick="setStamp('fill', this)">🟦 تلوين المساحة</button>
+          <button class="stamp-btn" onclick="setStamp('🏀', this)">🏀 برج سلة</button>
+          <button class="stamp-btn" onclick="setStamp('🪑', this)">🪑 مقعد</button>
+          <button class="stamp-btn" onclick="setStamp('🚪', this)">🚪 باب</button>
+          <button class="stamp-btn" onclick="setStamp('📋', this)">📋 سبورة</button>
+        </div>
+        <div class="blueprint-grid" id="bpGrid"></div>
+        <div style="margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn-primary" onclick="presetCourt()">🏀 اعرض نموذج ملعب السلة</button>
+          <button class="btn-secondary" onclick="clearGrid()">🧹 مسح الشبكة</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="display:flex; gap:14px; align-items:center;">
+          <img src="img/court_grid.png" alt="صورة الكتاب" style="width:110px; border-radius:10px; border:2px solid var(--gold);">
+          <div>
+            <h3 style="margin:0 0 4px;">📖 مرجع الكتاب المدرسي</h3>
+            <p style="margin:0; font-size:15px; color:var(--muted);">كل مربع واحد يمثل <strong>٠.٥ متر</strong>. إذن <strong>٤ مربعات = ٢ متر</strong> في الواقع!</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📊 القياسات الحقيقية لمخططك الآن</h3>
+          <p style="font-size:18px;">المساحة الملوّنة: <strong id="bpCells" style="color:var(--teal);font-size:24px;">٠</strong> وحدة مربعة</p>
+          <p style="font-size:18px;">العرض على الرسم: <strong id="bpWUnits">٠</strong> وحدة ⬅️ الحقيقي = <strong id="bpWMeters" style="color:#D97706;font-size:22px;">٠</strong> متر</p>
+          <p style="font-size:18px;">الطول على الرسم: <strong id="bpHUnits">٠</strong> وحدة ⬅️ الحقيقي = <strong id="bpHMeters" style="color:#D97706;font-size:22px;">٠</strong> متر</p>
+        </div>
+
+        <div class="card">
+          <h3>🎯 تحدي المخطط السريع</h3>
+          <p style="margin:0 0 8px; font-size:17px;">إذا كان طول السبورة في فصلك <strong>٣ أمتار</strong>، فكم وحدة نرسمها على الشبكة (حيث ١ وحدة = ٠.٥ م)؟</p>
+          <div class="input-row">
+            <input type="number" id="bpChallengeInput" placeholder="الوحدات">
+            <button class="btn-primary" onclick="checkBpChallenge()">✔ تحقق</button>
+          </div>
+          <div id="bpFeedback" class="feedback"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: MICROSCOPE MAGNIFICATION -->
+  <div id="tab-microscope" class="panel">
+    <div class="hero-strip">
+      <div class="hero-img-wrap">
+        <img src="img/science_microscope.jpg" alt="المجهر والخلية النباتية">
+        <div class="hero-img-cap">🔬 ربط بالعلوم: تكبير الخلايا والحشرات الدقيقة</div>
+      </div>
+      <div class="hero-info">
+        <h2>مختبر المجهر: مقياس الرسم للتكبير (ربط بالعلوم)</h2>
+        <p>كما نصغّر المدن والقارات على الخرائط، نستخدم مقياس الرسم أيضاً لتكبير الأشياء المتناهية الصغر كالخلايا النباتية والحشرات لنراها بوضوح!</p>
+        <div class="hero-badges">
+          <span class="h-badge">🔬 ربط بمادة العلوم</span>
+          <span class="h-badge">🌿 الخلية النباتية (قطرها ٠.٢ ملم)</span>
+          <span class="h-badge">🐞 مقياس التكبير</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+      <div class="micro-stage">
+        <div style="font-size:20px; color:var(--gold-light); font-weight:bold;">🔍 عدسة المجهر الحية — حرّك مؤشر التكبير!</div>
+        <div id="cellCircle" class="cell-circle" style="width:140px; height:140px;">
+          <div class="chloro" style="top:18%; left:22%;"></div>
+          <div class="chloro" style="bottom:20%; right:20%;"></div>
+          <div class="chloro" style="top:24%; right:22%;"></div>
+          <div class="nucleus"></div>
+        </div>
+        <div style="max-width:440px; margin:16px auto 0;">
+          <label style="font-size:19px; font-weight:bold; color:#fff;">مقياس التكبير الحالي: <span id="magLabel" style="color:var(--gold-light);">١٠ سم = ١ ملم</span></label>
+          <input type="range" id="magSlider" min="5" max="25" step="5" value="10" oninput="updateMicroscope()">
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>🧪 حساب قطر الخلية على الرسم</h3>
+          <p style="font-size:18px;">القطر الحقيقي للخلية = <strong>٠.٢ ملم</strong></p>
+          <p style="font-size:18px;">مقياس الرسم الحالي: <strong id="microScaleDisplay" style="color:var(--teal);">١٠ سم = ١ ملم</strong></p>
+          <p style="font-size:19px;">القطر المرسوم على الورقة = <strong id="microDrawn" style="color:var(--coral); font-size:28px;">٢٫٠ سم</strong></p>
+        </div>
+
+        <div class="card">
+          <h3>🐞 سؤال العلوم التطبيقي</h3>
+          <p style="margin:0 0 8px; font-size:17px;">إذا كان طول دعسوقة صغيرة <strong>٢ ملم</strong>، ورسمناها بمقياس تكبير <strong>٣ سم = ١ ملم</strong>، فكم يكون طولها على الرسم؟</p>
+          <div class="input-row">
+            <input type="number" id="microInput" placeholder="بالسنتيمتر">
+            <span style="font-weight:bold; font-size:18px;">سم</span>
+            <button class="btn-primary" onclick="checkMicroChallenge()">✔ تحقق</button>
+          </div>
+          <div id="microFeedback" class="feedback"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MAPS = {
+  makkah: {
+    cityA: 'جدة', cityB: 'مكة المكرمة', ax: 195, ay: 185, bx: 375, by: 185,
+    cm: 3, scaleKm: 24, actual: 72,
+    seaLabel: 'البحر الأحمر', scaleText: '١ سم = ٢٤ كلم',
+    img: 'img/makkah_train.jpg', cap: '🕋 طريق الحرمين بين جدة ومكة المكرمة',
+    title: 'مثال (١) من الكتاب: المسافة بين جدة ومكة المكرمة',
+    desc: 'اسحب المسطرة الصفراء وضع الصفر (٠) عند جدة، واقرأ المسافة إلى مكة المكرمة، ثم احسب المسافة الفعلية التي يقطعها قطار الحرمين السريع!',
+    b1: '🕋 ربط بالدين والوطن', b2: '🚄 قطار الحرمين السريع'
+  },
+  abudhabi: {
+    cityA: 'أبوظبي', cityB: 'العين', ax: 175, ay: 185, bx: 415, by: 185,
+    cm: 4, scaleKm: 40, actual: 160,
+    seaLabel: 'الخليج العربي', scaleText: '١ سم = ٤٠ كلم',
+    img: 'img/gulf_map.jpg', cap: '🌴 الطريق بين أبوظبي ومدينة العين',
+    title: 'تحقق من فهمك (أ) من الكتاب: أبوظبي والعين',
+    desc: 'قِس المسافة بالمسطرة بين مدينتي أبوظبي والعين على الخريطة، واكتب التناسب باستخدام المقياس (١ سم = ٤٠ كلم)!',
+    b1: '🗺️ ربط بالاجتماعيات', b2: '🤝 دول مجلس التعاون الخليجي'
+  },
+  riyadh: {
+    cityA: 'الرياض', cityB: 'الدمام', ax: 185, ay: 210, bx: 485, by: 160,
+    cm: 5, scaleKm: 80, actual: 400,
+    seaLabel: 'وسط وشرق المملكة', scaleText: '١ سم = ٨٠ كلم',
+    img: 'img/hero_cover.jpg', cap: '🏙️ خط قطار الشرق بين الرياض والدمام',
+    title: 'تحدي وطني: المسافة بين الرياض والدمام',
+    desc: 'استعمل مقبض التدوير (↻) على طرف المسطرة لمحاذاة الخط المائل بين الرياض والدمام، ثم احسب المسافة الفعلية!',
+    b1: '🏛️ ربط بالوطن', b2: '🚆 قطار الشرق السريع'
+  },
+  alula: {
+    cityA: 'المدينة المنورة', cityB: 'العُلا', ax: 190, ay: 235, bx: 405, by: 125,
+    cm: 4, scaleKm: 82, actual: 328,
+    seaLabel: 'شمال غرب المملكة', scaleText: '١ سم = ٨٢ كلم',
+    img: 'img/vision2030_park.jpg', cap: '🏛️ العُلا: متحف حي للتراث ورؤية ٢٠٣٠',
+    title: 'تحدي رؤية ٢٠٣٠: من المدينة المنورة إلى العُلا',
+    desc: 'دوّر المسطرة الصفراء لقياس المسافة المائلة من المدينة المنورة إلى العُلا، واكتشف المسافة الحقيقية!',
+    b1: '✨ رؤية السعودية ٢٠٣٠', b2: '🏛️ السياحة والتراث الوطني'
+  }
+};
+
+const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+let currentMapKey = 'makkah';
+let currentStamp = 'fill';
+const solved = new Set();
+
+function say(msg) {
+  const el = document.getElementById('mascotSpeech');
+  el.textContent = msg;
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = 'popIn 0.3s ease';
+}
+
+function playTone(ok) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = ok ? 'triangle' : 'sawtooth';
+    osc.frequency.setValueAtTime(ok ? 587 : 220, ctx.currentTime);
+    if (ok) osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.14, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.start(); osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
+function launchConfetti() {
+  const c = document.getElementById('confettiCanvas');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const pieces = Array.from({length: 75}, () => ({
+    x: Math.random() * c.width, y: -20 - Math.random() * 120,
+    w: 8 + Math.random() * 7, h: 12 + Math.random() * 8,
+    vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 5,
+    rot: Math.random() * 360, vr: (Math.random() - 0.5) * 10,
+    color: ['#F59E0B','#14B8A6','#22C55E','#EC4899','#3B82F6','#FDE68A'][Math.floor(Math.random()*6)]
+  }));
+  let frame = 0;
+  function step() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+    });
+    if (++frame < 95) requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  }
+  step();
+}
+
+function addStar(id) {
+  if (!solved.has(id)) {
+    solved.add(id);
+    document.getElementById('starCount').textContent = AR(solved.size);
+  }
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'maps') say('🗺️ اسحب المسطرة الصفراء وقِس المسافة بين المدينتين!');
+  if (id === 'blueprint') say('🏗️ صمّم مخطط ملعبك أو فصلك على الشبكة بذكاء!');
+  if (id === 'microscope') say('🔬 حرّك مؤشر التكبير وشاهد الخلية النباتية تكبر أمامك!');
+}
+
+function loadMap(key, btn) {
+  currentMapKey = key;
+  const m = MAPS[key];
+  document.querySelectorAll('.map-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  document.getElementById('mapHeroImg').src = m.img;
+  document.getElementById('mapHeroCap').textContent = m.cap;
+  document.getElementById('mapHeroTitle').textContent = m.title;
+  document.getElementById('mapHeroDesc').textContent = m.desc;
+  document.getElementById('mapBadge1').textContent = m.b1;
+  document.getElementById('mapBadge2').textContent = m.b2;
+
+  ['routeLine', 'routeGlow'].forEach(id => {
+    const el = document.getElementById(id);
+    el.setAttribute('x1', m.ax); el.setAttribute('y1', m.ay);
+    el.setAttribute('x2', m.bx); el.setAttribute('y2', m.by);
+  });
+  ['cityACircle', 'pulseA'].forEach(id => {
+    document.getElementById(id).setAttribute('cx', m.ax);
+    document.getElementById(id).setAttribute('cy', m.ay);
+  });
+  document.getElementById('cityAText').setAttribute('x', m.ax);
+  document.getElementById('cityAText').setAttribute('y', m.ay - 24);
+  document.getElementById('cityAText').textContent = m.cityA;
+
+  ['cityBCircle', 'pulseB'].forEach(id => {
+    document.getElementById(id).setAttribute('cx', m.bx);
+    document.getElementById(id).setAttribute('cy', m.by);
+  });
+  document.getElementById('cityBText').setAttribute('x', m.bx);
+  document.getElementById('cityBText').setAttribute('y', m.by - 24);
+  document.getElementById('cityBText').textContent = m.cityB;
+
+  document.getElementById('seaLabel').textContent = m.seaLabel;
+  document.getElementById('scaleText').textContent = m.scaleText;
+  document.getElementById('mapScaleBadge').textContent = 'المقياس: ' + m.scaleText;
+  document.getElementById('propDen').textContent = AR(m.scaleKm) + ' كلم';
+  document.getElementById('propNum').textContent = '؟ سم';
+  document.getElementById('measuredCm').value = '';
+  document.getElementById('actualKm').value = '';
+  document.getElementById('mapFeedback').className = 'feedback';
+  resetRuler();
+  say(`📍 رائع! لنقس المسافة بين ${m.cityA} و${m.cityB}!`);
+}
+
+document.getElementById('measuredCm').addEventListener('input', (e) => {
+  const v = e.target.value;
+  document.getElementById('propNum').textContent = v ? (AR(v) + ' سم') : '؟ سم';
+});
+
+function showRulerHint() {
+  const m = MAPS[currentMapKey];
+  const fb = document.getElementById('mapFeedback');
+  fb.className = 'feedback ok';
+  fb.textContent = `💡 تلميح: ضع الصفر (٠) عند ${m.cityA}، ستجد المسافة إلى ${m.cityB} تساوي تقريباً ${AR(m.cm)} سم! الآن اكتب التناسب واضرب تبادلياً.`;
+  say(`💡 تلميح ذكي: المسافة ≈ ${AR(m.cm)} سم!`);
+}
+
+function checkMapAnswer() {
+  const m = MAPS[currentMapKey];
+  const cm = parseFloat(document.getElementById('measuredCm').value);
+  const km = parseFloat(document.getElementById('actualKm').value);
+  const fb = document.getElementById('mapFeedback');
+  if (!cm || !km) {
+    fb.className = 'feedback err';
+    fb.textContent = '⚠️ أدخل أولاً المسافة المقاسة بالمسطرة (سم) ثم المسافة الفعلية (كلم).';
+    playTone(false);
+    return;
+  }
+  if (Math.abs(cm - m.cm) <= 0.3 && Math.abs(km - m.actual) <= 5) {
+    fb.className = 'feedback ok';
+    fb.textContent = `🌟 مبدع يا مهندس! المسافة على الخريطة ${AR(m.cm)} سم، والتناسب (١/${AR(m.scaleKm)} = ${AR(m.cm)}/ف) يعطي ف = ${AR(m.actual)} كلم تقريباً!`;
+    addStar('map_' + currentMapKey);
+    playTone(true); launchConfetti();
+    say(`🎉 أحسنت! المسافة الحقيقية ${AR(m.actual)} كلم!`);
+  } else {
+    fb.className = 'feedback err';
+    fb.textContent = `❌ راجع قياسك أو الضرب التبادلي: ضع صفر المسطرة على ${m.cityA} بدقة، ثم اكتب التناسب (الرسم في البسط والحقيقة في المقام).`;
+    playTone(false);
+    say('💪 حاول مرة أخرى، أنت قريب جداً من الحل!');
+  }
+}
+
+// Build CM Ruler Ticks (60px = 1cm)
+(function buildRuler() {
+  const holder = document.getElementById('rulerTicks');
+  for (let i = 0; i <= 60; i++) {
+    const tick = document.createElement('div');
+    const isCm = i % 10 === 0, isHalf = i % 5 === 0 && !isCm;
+    tick.style.position = 'absolute';
+    tick.style.left = (20 + i * 6) + 'px';
+    tick.style.top = '0px';
+    tick.style.width = isCm ? '2.5px' : '1px';
+    tick.style.height = isCm ? '24px' : (isHalf ? '16px' : '10px');
+    tick.style.background = '#451A03';
+    holder.appendChild(tick);
+    if (isCm) {
+      const lbl = document.createElement('span');
+      lbl.textContent = AR(i / 10);
+      lbl.style.position = 'absolute';
+      lbl.style.left = (16 + i * 6) + 'px';
+      lbl.style.top = '25px';
+      lbl.style.fontSize = '14px';
+      lbl.style.fontWeight = 'bold';
+      lbl.style.color = '#451A03';
+      holder.appendChild(lbl);
+    }
+  }
+})();
+
+// Drag & Rotate Ruler
+const ruler = document.getElementById('ruler'), rotHandle = document.getElementById('rotateHandle');
+let dragging = false, rotating = false, startX = 0, startY = 0, rLeft = 55, rTop = 285, rAngle = 0;
+// المسطرة تكبر وتصغر مع الخريطة حتى يبقى القياس صحيحاً على أي شاشة
+let rScale = 1;
+function applyRuler() {
+  ruler.style.left = rLeft + 'px'; ruler.style.top = rTop + 'px';
+  ruler.style.transform = `rotate(${rAngle}deg) scale(${rScale})`;
+}
+function updateRulerScale() {
+  const ctm = document.getElementById('mapSvg').getScreenCTM();
+  if (ctm && ctm.a > 0) rScale = ctm.a;
+  applyRuler();
+}
+function resetRuler() {
+  rLeft = 55; rTop = 285; rAngle = 0;
+  updateRulerScale();
+}
+window.addEventListener('resize', updateRulerScale);
+ruler.addEventListener('pointerdown', (e) => {
+  if (e.target === rotHandle) return;
+  dragging = true; startX = e.clientX - rLeft; startY = e.clientY - rTop;
+  ruler.setPointerCapture(e.pointerId);
+});
+ruler.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  rLeft = e.clientX - startX; rTop = e.clientY - startY;
+  applyRuler();
+});
+ruler.addEventListener('pointerup', () => dragging = false);
+rotHandle.addEventListener('pointerdown', (e) => {
+  e.stopPropagation(); rotating = true; rotHandle.setPointerCapture(e.pointerId);
+});
+rotHandle.addEventListener('pointermove', (e) => {
+  if (!rotating) return;
+  const rect = ruler.getBoundingClientRect();
+  rAngle = Math.atan2(e.clientY - (rect.top + 14), e.clientX - (rect.left + 20)) * 180 / Math.PI;
+  applyRuler();
+});
+rotHandle.addEventListener('pointerup', () => rotating = false);
+
+// Blueprint Grid + Stamps
+function setStamp(st, btn) {
+  currentStamp = st;
+  btn.parentElement.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+let unitM = 0.5;
+function fmtM(x) { return AR(Number.isInteger(x) ? x : x.toFixed(1)).replace('.', '٫'); }
+function setUnit(u, btn) {
+  unitM = u;
+  btn.parentElement.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateBlueprintStats();
+}
+const bpGrid = document.getElementById('bpGrid'), gridCells = [];
+for (let r = 0; r < 8; r++) {
+  for (let c = 0; c < 12; c++) {
+    const d = document.createElement('div');
+    d.className = 'cell'; d.dataset.r = r; d.dataset.c = c;
+    d.onclick = () => {
+      if (currentStamp === 'fill') {
+        d.textContent = ''; d.classList.remove('item'); d.classList.toggle('filled');
+      } else {
+        if (d.textContent === currentStamp) { d.textContent = ''; d.classList.remove('item'); }
+        else { d.textContent = currentStamp; d.classList.add('item'); d.classList.add('filled'); }
+      }
+      updateBlueprintStats();
+    };
+    bpGrid.appendChild(d); gridCells.push(d);
+  }
+}
+function updateBlueprintStats() {
+  const active = gridCells.filter(c => c.classList.contains('filled') || c.textContent);
+  document.getElementById('bpCells').textContent = AR(active.length);
+  if (!active.length) {
+    ['bpWUnits','bpWMeters','bpHUnits','bpHMeters','bpCells'].forEach(id => document.getElementById(id).textContent = '٠');
+    return;
+  }
+  const cols = active.map(x => +x.dataset.c), rows = active.map(x => +x.dataset.r);
+  const w = Math.max(...cols) - Math.min(...cols) + 1;
+  const h = Math.max(...rows) - Math.min(...rows) + 1;
+  document.getElementById('bpWUnits').textContent = AR(w);
+  document.getElementById('bpWMeters').textContent = fmtM(w * unitM);
+  document.getElementById('bpHUnits').textContent = AR(h);
+  document.getElementById('bpHMeters').textContent = fmtM(h * unitM);
+}
+function clearGrid() { gridCells.forEach(c => { c.className = 'cell'; c.textContent = ''; }); updateBlueprintStats(); }
+function presetCourt() {
+  clearGrid();
+  setUnit(2.5, document.querySelectorAll('#unitBar .stamp-btn')[2]);
+  for (let r = 1; r <= 6; r++) for (let c = 0; c <= 10; c++) gridCells[r * 12 + c].classList.add('filled');
+  const put = (r, c, e) => { gridCells[r * 12 + c].textContent = e; gridCells[r * 12 + c].classList.add('item', 'filled'); };
+  put(3, 0, '🏀'); put(4, 10, '🏀');
+  updateBlueprintStats();
+  say('🏀 بمقياس (١ وحدة = ٢٫٥ م) يصبح طول الملعب ٢٧٫٥ م وعرضه ١٥ م… قريب جداً من الملعب الحقيقي!');
+}
+function checkBpChallenge() {
+  const v = parseFloat(document.getElementById('bpChallengeInput').value);
+  const fb = document.getElementById('bpFeedback');
+  if (v === 6) {
+    fb.className = 'feedback ok';
+    fb.textContent = '🌟 أحسنت! لأن ٣ ÷ ٠.٥ = ٦ وحدات على ورق المربعات!';
+    addStar('bp'); playTone(true); launchConfetti();
+    say('🌟 بطل المخططات! ٣ أمتار = ٦ وحدات!');
+  } else {
+    fb.className = 'feedback err';
+    fb.textContent = '❌ تذكّر: كل وحدتين = ١ متر، إذن ٣ أمتار = ٦ وحدات!';
+    playTone(false);
+  }
+}
+
+// Microscope
+function updateMicroscope() {
+  const mag = parseInt(document.getElementById('magSlider').value);
+  document.getElementById('magLabel').textContent = `${AR(mag)} سم = ١ ملم`;
+  document.getElementById('microScaleDisplay').textContent = `${AR(mag)} سم = ١ ملم`;
+  document.getElementById('microDrawn').textContent = `${AR((0.2 * mag).toFixed(1)).replace('.', '٫')} سم`;
+  const px = 80 + mag * 7.5;
+  const circle = document.getElementById('cellCircle');
+  circle.style.width = px + 'px'; circle.style.height = px + 'px';
+}
+function checkMicroChallenge() {
+  const v = parseFloat(document.getElementById('microInput').value);
+  const fb = document.getElementById('microFeedback');
+  if (v === 6) {
+    fb.className = 'feedback ok';
+    fb.textContent = '🔬 ممتاز! بالتناسب: ٣ سم / ١ ملم = س / ٢ ملم ⬅️ س = ٦ سم على الرسم!';
+    addStar('micro'); playTone(true); launchConfetti();
+    say('🔬 عالم رياضيات وعلوم متميز! الإجابة ٦ سم!');
+  } else {
+    fb.className = 'feedback err';
+    fb.textContent = '❌ حاول مجدداً: كل ١ ملم يُرسم ٣ سم، فكم يُرسم ٢ ملم؟ (٢ × ٣ = ٦ سم).';
+    playTone(false);
+  }
+}
+loadMap('makkah', document.querySelector('.map-pill'));
+</script>
+</body>
+</html>

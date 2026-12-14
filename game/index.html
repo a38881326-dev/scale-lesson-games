@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة سباق مهندسي المقياس | مقياس الرسم (٤-٧)</title>
+<meta name="claude:search" content="لعبة مسابقة صفية من ثماني محطات عن مقياس الرسم للصف الأول المتوسط. تختار عدد المجموعات، ثم يتناوب الدور بينها في أسئلة اختيار من متعدد مصوّرة مع تلميحات ونقاط ولوحة نتائج نهائية. تصميم كحلي وذهبي مع شخصية مرحة. تشبه مسابقات السبورة الذكية مثل كاهوت.">
+<style>
+  :root {
+    --navy: #14243E;
+    --teal: #0F766E;
+    --teal-b: #14B8A6;
+    --gold: #D49B38;
+    --gold-l: #FDE68A;
+    --cream: #FFFDF7;
+    --ok: #16A34A;
+    --err: #DC2626;
+  }
+  * { box-sizing: border-box; font-family: 'Dubai', 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(circle at top right, #1D3B5E, #0B1729 72%);
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 18px;
+  }
+  #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
+
+  .game-shell {
+    width: 100%; max-width: 1080px;
+    background: var(--cream);
+    color: var(--navy);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 26px 65px rgba(0,0,0,0.5);
+    border: 3.5px solid var(--gold);
+  }
+  .hud {
+    background: linear-gradient(90deg, var(--navy), #104E54);
+    color: #fff; padding: 14px 24px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .hud-brand { display: flex; align-items: center; gap: 12px; }
+  .hud-mascot {
+    width: 52px; height: 52px; border-radius: 50%; border: 2.5px solid var(--gold-l);
+    background: #fff; object-fit: cover; animation: bounceSlow 2.6s infinite ease-in-out;
+  }
+  @keyframes bounceSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .hud-title { font-size: 24px; font-weight: bold; color: var(--gold-l); }
+  .hud-sub { font-size: 13px; color: #CBD5E1; }
+  .hud-stats { display: flex; gap: 10px; font-size: 16px; font-weight: bold; flex-wrap: wrap; }
+  .pill {
+    background: rgba(255,255,255,0.14); padding: 7px 15px; border-radius: 999px;
+    border: 1.5px solid rgba(253,230,138,0.45);
+  }
+
+  /* Animated Train/Journey Track */
+  .track-bar {
+    background: #E2E8F0; padding: 10px 24px; position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .track-line {
+    position: absolute; left: 32px; right: 32px; top: 50%; height: 6px;
+    background: #CBD5E1; transform: translateY(-50%); border-radius: 99px; overflow: hidden;
+  }
+  .track-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal-b), #F59E0B);
+    transition: width 0.45s ease;
+  }
+  .station-dot {
+    width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid #94A3B8;
+    z-index: 2; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; color: #475569;
+    transition: all 0.3s;
+  }
+  .station-dot.done { background: var(--ok); border-color: #BBF7D0; color: #fff; }
+  .station-dot.current { background: #F59E0B; border-color: var(--navy); color: #fff; transform: scale(1.22); }
+
+  /* Question Layout: Illustration + Question Side-by-Side */
+  .stage { padding: 24px 28px; }
+  .q-layout { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .q-layout { grid-template-columns: 1fr; } }
+
+  .visual-card {
+    background: #fff; border-radius: 20px; overflow: hidden;
+    border: 3px solid var(--gold); box-shadow: 0 12px 28px rgba(20,36,62,0.14);
+    animation: popIn 0.35s ease;
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  .visual-card img { width: 100%; height: 235px; object-fit: cover; display: block; }
+  .visual-caption {
+    background: var(--navy); color: var(--gold-l);
+    padding: 10px 14px; font-size: 15px; font-weight: bold; text-align: center;
+  }
+  .mascot-tip {
+    margin-top: 12px; display: flex; align-items: center; gap: 10px;
+    background: #FEF3C7; border: 2px solid var(--gold); border-radius: 16px; padding: 10px 14px;
+    font-size: 15px; font-weight: bold; color: #78350F;
+  }
+  .mascot-tip img { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }
+
+  .domain-badge {
+    display: inline-block; padding: 6px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #E0F2FE, #CCFBF1); color: #0F5156;
+    border: 1.5px solid var(--teal-b); font-weight: bold; font-size: 15px; margin-bottom: 10px;
+  }
+  .q-text {
+    font-size: 24px; font-weight: bold; line-height: 1.55; margin: 4px 0 18px; color: var(--navy);
+  }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+  .opt-btn {
+    background: #fff; border: 2.5px solid #CBD5E1; border-radius: 16px;
+    padding: 16px 18px; font-size: 20px; font-weight: bold; color: var(--navy);
+    cursor: pointer; text-align: right; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 10px rgba(20,36,62,0.05);
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--teal); transform: translateY(-3px); box-shadow: 0 8px 20px rgba(15,118,110,0.18); background: #F0FDFA; }
+  .opt-btn.correct { background: #DCFCE7; border-color: var(--ok); color: #14532D; transform: scale(1.02); }
+  .opt-btn.wrong { background: #FEE2E2; border-color: var(--err); color: #7F1D1D; }
+  .opt-letter {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--navy); color: var(--gold-l);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;
+  }
+  .fb-box {
+    margin-top: 16px; padding: 15px 18px; border-radius: 16px;
+    font-size: 17px; font-weight: bold; display: none; line-height: 1.6;
+  }
+  .fb-box.ok { display: block; background: #DCFCE7; border: 2px solid var(--ok); color: #14532D; animation: popIn 0.28s ease; }
+  .fb-box.err { display: block; background: #FEF3C7; border: 2px solid var(--gold); color: #78350F; animation: popIn 0.28s ease; }
+  .next-row { margin-top: 16px; display: flex; justify-content: flex-end; }
+  .btn-main {
+    background: linear-gradient(135deg, var(--teal), #0A5852);
+    color: #fff; border: none; padding: 12px 28px; border-radius: 14px;
+    font-size: 19px; font-weight: bold; cursor: pointer; display: none;
+    box-shadow: 0 8px 20px rgba(15,118,110,0.35);
+  }
+  .btn-main:hover { transform: translateY(-2px); }
+
+  .end-screen { text-align: center; padding: 36px 24px; display: none; }
+  .trophy-img { width: 140px; height: 140px; border-radius: 50%; border: 4px solid var(--gold); margin-bottom: 10px; animation: bounceSlow 1.8s infinite; }
+  .start-screen { text-align:center; padding: 34px 24px; }
+  .start-screen h2 { font-size: 32px; margin: 0 0 8px; color: var(--navy); }
+  .team-pick { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin: 18px 0 26px; }
+  .team-pick button { font-size: 20px; font-weight: bold; padding: 14px 24px; border-radius: 16px; border: 2.5px solid #CBD5E1; background:#fff; color: var(--navy); cursor:pointer; }
+  .team-pick button.active { background: var(--navy); color: var(--gold-l); border-color: var(--gold); }
+  .turn-banner { display:none; margin-bottom: 12px; padding: 10px 16px; border-radius: 14px; font-size: 20px; font-weight: bold; color:#fff; text-align:center; }
+  .hint-btn { background:#FEF3C7; border:2px solid var(--gold); color:#78350F; font-weight:bold; font-size:16px; padding:8px 16px; border-radius:12px; cursor:pointer; margin-top:12px; }
+  .board { display:flex; flex-direction:column; gap:10px; max-width:520px; margin: 14px auto; }
+  .board-row { display:flex; justify-content:space-between; align-items:center; padding: 12px 18px; border-radius: 14px; font-size: 21px; font-weight: bold; color:#fff; }
+  .team-scores { display:flex; gap:8px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="game-shell">
+  <div class="hud">
+    <div class="hud-brand">
+      <img class="hud-mascot" src="img/mascot_circle.png" alt="مقياس">
+      <div>
+        <div class="hud-title">🏆 سباق مهندسي المقياس</div>
+        <div class="hud-sub">٨ محطات تفاعلية مصوّرة | ربط بالدين والوطن والعلوم والاجتماعيات</div>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="pill">المحطة: <span id="qNum">١</span> / ٨</div>
+      <div class="team-scores" id="teamScores"></div>
+    </div>
+  </div>
+
+  <div class="track-bar" id="trackBar">
+    <div class="track-line"><div class="track-fill" id="trackFill"></div></div>
+  </div>
+
+  <div class="start-screen" id="startScreen">
+    <img class="trophy-img" src="img/mascot_circle.png" alt="مقياس">
+    <h2>🏆 سباق مهندسي المقياس</h2>
+    <p style="font-size:20px; color:var(--teal); font-weight:bold; margin:0;">كم مجموعة ستتنافس اليوم؟</p>
+    <div class="team-pick" id="teamPick">
+      <button onclick="pickTeams(1,this)">لاعب واحد</button>
+      <button onclick="pickTeams(2,this)">مجموعتان</button>
+      <button onclick="pickTeams(3,this)">٣ مجموعات</button>
+      <button class="active" onclick="pickTeams(4,this)">٤ مجموعات</button>
+    </div>
+    <p style="font-size:16px; color:#475569; margin:0 0 18px;">يتناوب الدور بين المجموعات في كل محطة، وتُحسب نقاط كل مجموعة وحدها.</p>
+    <button class="btn-main" style="display:inline-block; font-size:22px; padding:14px 40px;" onclick="startGame()">▶ ابدأ السباق</button>
+  </div>
+
+  <div class="stage" id="quizStage" style="display:none;">
+    <div class="q-layout">
+      <div>
+        <div class="visual-card" id="visualCard">
+          <img id="qImg" src="img/makkah_train.jpg" alt="صورة توضيحية للسؤال">
+          <div class="visual-caption" id="qCap">صورة توضيحية للمحطة</div>
+        </div>
+        <div class="mascot-tip">
+          <img src="img/mascot_circle.png" alt="مقياس">
+          <span id="mascotMsg">تذكّر قاعدة (ر / ح): الرسم في البسط والحقيقة في المقام!</span>
+        </div>
+        <button class="hint-btn" id="hintBtn" onclick="showHint()">💡 أحتاج تلميحاً</button>
+      </div>
+
+      <div>
+        <div class="turn-banner" id="turnBanner"></div>
+        <div class="domain-badge" id="domainBadge">🕋 ربط بالدين والوطن</div>
+        <div class="q-text" id="qText"></div>
+        <div class="options" id="optionsBox"></div>
+        <div class="fb-box" id="fbBox"></div>
+        <div class="next-row">
+          <button class="btn-main" id="nextBtn" onclick="nextQuestion()">المحطة التالية ⬅️</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="end-screen" id="endScreen">
+    <img class="trophy-img" src="img/mascot_circle.png" alt="مقياس">
+    <h2 style="font-size:36px; color:var(--navy); margin:0 0 10px;">🎉 أحسنت يا مهندس المستقبل!</h2>
+    <p id="finalSummary" style="font-size:23px; color:var(--teal); font-weight:bold;"></p>
+    <div class="board" id="board"></div>
+    <p id="rankBadge" style="font-size:21px; background:#FEF3C7; border:2px solid var(--gold); display:inline-block; padding:10px 26px; border-radius:999px; color:#92400E; font-weight:bold;"></p>
+    <br><br>
+    <button class="btn-main" style="display:inline-block;" onclick="restartGame()">🔄 ابدأ جولة جديدة</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    domain: '🕋 ربط بالدين والوطن (مثال الكتاب ١)',
+    img: 'img/makkah_train.jpg',
+    cap: '🚄 قطار الحرمين السريع بين جدة ومكة المكرمة',
+    tip: 'اكتب التناسب: الرسم في البسط، والحقيقة في المقام، ثم اضرب تبادلياً.',
+    q: 'على خريطة المملكة، مقياس الرسم (١ سم = ٢٤ كلم). إذا كانت المسافة بين مكة المكرمة وجدة ٣ سم على الخريطة، فما المسافة الفعلية؟',
+    opts: ['٧٢ كلم', '٢٧ كلم', '٤٨ كلم', '٨ كلم'],
+    ans: 0,
+    fb: 'أحسنت! نكتب التناسب ١/٢٤ = ٣/ف ⬅️ ف = ٢٤ × ٣ = ٧٢ كلم تقريباً، وهي المسافة التي يقطعها قطار الحرمين السريع بيسر!'
+  },
+  {
+    domain: '🗺️ ربط بالاجتماعيات (تحقق من فهمك أ)',
+    img: 'img/gulf_map.jpg',
+    cap: '🌴 الطريق الرابط بين أبوظبي ومدينة العين',
+    tip: 'كل ١ سم على الخريطة يمثل ٤٠ كلم في الحقيقة… فكم يمثل ٤ سم؟',
+    q: 'على خريطة دول الخليج، مقياس الرسم (١ سم = ٤٠ كلم). إذا بلغت المسافة بين أبوظبي والعين ٤ سم على الخريطة، فما المسافة الفعلية؟',
+    opts: ['١٢٠ كلم', '١٦٠ كلم', '٤٤ كلم', '٨٠ كلم'],
+    ans: 1,
+    fb: 'رائع! بالتناسب ١/٤٠ = ٤/ف ⬅️ ف = ٤٠ × ٤ = ١٦٠ كلم تقريباً.'
+  },
+  {
+    domain: '🔬 ربط بالعلوم (المجهر والخلية)',
+    img: 'img/science_microscope.jpg',
+    cap: '🔬 تكبير الخلية النباتية الدقيقة تحت المجهر',
+    tip: 'الخلية صغيرة جداً لا تُرى بالعين المجردة… فماذا نفعل عند رسمها؟',
+    q: 'يستخدم علماء الأحياء مقياس الرسم عند رسم خلية نباتية دقيقة تحت المجهر بغرض:',
+    opts: ['التصغير', 'التكبير', 'النقل بحجمها الحقيقي', 'قياس الكتلة'],
+    ans: 1,
+    fb: 'ممتاز! يُستخدم مقياس الرسم للتصغير (للأشياء الكبيرة كالخرائط) وللتكبير (للأشياء الدقيقة جداً كالخلايا والحشرات).'
+  },
+  {
+    domain: '🏛️ ربط بالوطن ورؤية ٢٠٣٠ (المخططات)',
+    img: 'img/vision2030_park.jpg',
+    cap: '✨ مجسّم ومخطط لمشاريع رؤية السعودية ٢٠٣٠',
+    tip: 'ابدأ بالمقياس: ١ سم / ٥ م = ؟ / ف',
+    q: 'في مخطط معماري لحديقة في مشروع القدية، مقياس الرسم (١ سم = ٥ أمتار). إذا كان طول الممر على المخطط ٨ سم، فما طوله الحقيقي؟',
+    opts: ['١٣ متراً', '٣٥ متراً', '٤٠ متراً', '٤٥ متراً'],
+    ans: 2,
+    fb: 'عبقري! ١/٥ = ٨/ف ⬅️ ف = ٥ × ٨ = ٤٠ متراً في الواقع.'
+  },
+  {
+    domain: '📐 مهارة كتابة مقياس الرسم',
+    img: 'img/architect_detective.jpg',
+    cap: '📏 قاعدة المهندس الذهبية: الرسم فوق، الحقيقة تحت (ر / ح)',
+    tip: 'أين نضع قياس الرسم وأين نضع القياس الحقيقي؟',
+    q: 'أيّ الصور الآتية تُعدّ كتابة صحيحة لمقياس الرسم (١ سم يساوي ٥٠ كلم) لاستعماله في التناسب؟',
+    opts: ['٥٠ كلم / ١ سم', '١ سم / ٥٠ كلم', '١ / ٥٠ (دون وحدات)', '٥٠ سم / ١ كلم'],
+    ans: 1,
+    fb: 'تذكّر القاعدة الذهبية (ر / ح): القياس على الرسم (١ سم) دائماً في البسط، والقياس الحقيقي (٥٠ كلم) في المقام، مع كتابة الوحدات!'
+  },
+  {
+    domain: '🏀 نشاط الكتاب (ورق المربعات)',
+    img: 'img/blueprint_court.jpg',
+    cap: '🏀 مخطط ملعب كرة السلة والفصل على ورق المربعات',
+    tip: 'الوحدة الواحدة نصف متر… فكم تمثل عدة وحدات؟',
+    q: 'على ورق المربعات لملعب كرة السلة، كل وحدة تمثل ٠.٥ متر. فكم متراً تمثل ٦ وحدات على الرسم؟',
+    opts: ['٣ أمتار', '٦ أمتار', '١٢ متراً', '١.٥ متر'],
+    ans: 0,
+    fb: 'دقيق جداً! كل وحدتين = ١ متر، إذن ٦ × ٠.٥ = ٣ أمتار.'
+  },
+  {
+    domain: '🧠 تفكير ناقد (اكتشف الخطأ)',
+    img: 'img/architect_detective.jpg',
+    cap: '🕵️ عين المهندس الثاقبة تكتشف خطأ التناسب!',
+    tip: 'طبّق قاعدة (ر / ح) على كلتا النسبتين.',
+    q: 'أراد طالب إيجاد المسافة الفعلية لقطعة طولها ٥ سم بمقياس (١ سم = ١٠ كلم)، فكتب: (١ سم / ١٠ كلم = ف / ٥ سم). ما الخطأ الذي وقع فيه؟',
+    opts: ['لم يخطئ، الحل صحيح', 'عكس النسبة الثانية (وضع ف في البسط)', 'أخطأ في الضرب', 'استخدم وحدة المتر'],
+    ans: 1,
+    fb: 'عين المهندس الثاقبة! يجب أن يكون الرسم في البسط والحقيقة في المقام: ١/١٠ = ٥/ف ⬅️ ف = ٥٠ كلم.'
+  },
+  {
+    domain: '🕋 ربط بالدين والحياة (قيمة الإتقان)',
+    img: 'img/hero_cover.jpg',
+    cap: '✨ الإتقان والتقدير المحكم في البناء والخرائط',
+    tip: 'المسلم يتقن عمله بدقة وأمانة في كل مجال!',
+    q: 'من دلالات قوله تعالى ﴿ إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ ﴾ التقدير المحكم والإتقان. كيف نطبق ذلك في حياتنا؟',
+    opts: ['استعمال المقياس في الخرائط والعمارة بدقة وأمانة', 'تقدير المسافات عشوائياً دون قياس', 'إهمال الوحدات في الحساب', 'رسم الخرائط دون مقياس'],
+    ans: 0,
+    fb: 'بارك الله فيك! الإتقان والدقة في القياس من القيم الإسلامية العظيمة التي تبني الأوطان.'
+  }
+];
+
+const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const TEAM_COLORS = ['#0F766E', '#B45309', '#7C3AED', '#BE123C'];
+let idx = 0, numTeams = 4, teams = [], order = [], answered = false;
+const letters = ['أ', 'ب', 'ج', 'د'];
+
+// Build station dots
+const trackBar = document.getElementById('trackBar');
+QUESTIONS.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'station-dot';
+  d.id = 'st_' + i;
+  d.textContent = AR(i + 1);
+  trackBar.appendChild(d);
+});
+
+let audioCtx = null;
+function playTone(ok) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = audioCtx;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = ok ? 'triangle' : 'sawtooth';
+    osc.frequency.setValueAtTime(ok ? 587 : 220, ctx.currentTime);
+    if (ok) osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.start(); osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
+function launchConfetti() {
+  const c = document.getElementById('confettiCanvas'), ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const pieces = Array.from({length: 65}, () => ({
+    x: Math.random()*c.width, y: -20 - Math.random()*100,
+    w: 8+Math.random()*7, h: 12+Math.random()*8,
+    vx: (Math.random()-0.5)*5, vy: 3+Math.random()*5,
+    rot: Math.random()*360, vr: (Math.random()-0.5)*10,
+    color: ['#F59E0B','#14B8A6','#22C55E','#EC4899','#3B82F6','#FDE68A'][Math.floor(Math.random()*6)]
+  }));
+  let f = 0;
+  function step() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+    });
+    if (++f < 85) requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  }
+  step();
+}
+
+function pickTeams(n, btn) {
+  numTeams = n;
+  document.querySelectorAll('#teamPick button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function teamName(i) { return numTeams === 1 ? 'أنت' : 'المجموعة ' + AR(i + 1); }
+function currentTeam() { return idx % numTeams; }
+
+function renderScores() {
+  const box = document.getElementById('teamScores');
+  box.innerHTML = '';
+  teams.forEach((t, i) => {
+    const p = document.createElement('div');
+    p.className = 'pill';
+    p.style.background = TEAM_COLORS[i];
+    if (i === currentTeam() && document.getElementById('quizStage').style.display !== 'none') p.style.outline = '3px solid #FDE68A';
+    p.textContent = (numTeams === 1 ? 'النقاط' : teamName(i)) + ': ' + AR(t.score) + ' ⭐' + (t.streak >= 2 ? ' 🔥' + AR(t.streak) : '');
+    box.appendChild(p);
+  });
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function startGame() {
+  idx = 0;
+  teams = Array.from({length: numTeams}, () => ({score: 0, streak: 0}));
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('quizStage').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[idx];
+  answered = false;
+  document.getElementById('qNum').textContent = AR(idx + 1);
+  document.getElementById('trackFill').style.width = (idx / (QUESTIONS.length - 1) * 100) + '%';
+  QUESTIONS.forEach((_, i) => {
+    const dot = document.getElementById('st_' + i);
+    dot.className = 'station-dot' + (i < idx ? ' done' : (i === idx ? ' current' : ''));
+    dot.textContent = i < idx ? '✔' : AR(i + 1);
+  });
+
+  const tb = document.getElementById('turnBanner');
+  if (numTeams > 1) {
+    tb.style.display = 'block';
+    tb.style.background = TEAM_COLORS[currentTeam()];
+    tb.textContent = '🎯 الدور الآن: ' + teamName(currentTeam());
+  } else tb.style.display = 'none';
+
+  document.getElementById('qImg').src = q.img;
+  document.getElementById('qCap').textContent = q.cap;
+  document.getElementById('mascotMsg').textContent = 'فكّر جيداً قبل أن تختار… ويمكنك طلب تلميح!';
+  document.getElementById('hintBtn').style.display = 'inline-block';
+  document.getElementById('domainBadge').textContent = q.domain;
+  document.getElementById('qText').textContent = q.q;
+
+  const box = document.getElementById('optionsBox');
+  box.innerHTML = '';
+  document.getElementById('fbBox').className = 'fb-box';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  order = shuffle(q.opts.map((_, i) => i));
+  order.forEach((optIndex, pos) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.dataset.opt = optIndex;
+    btn.innerHTML = `<span class="opt-letter">${letters[pos]}</span><span>${q.opts[optIndex]}</span>`;
+    btn.onclick = () => selectOption(optIndex, btn);
+    box.appendChild(btn);
+  });
+  renderScores();
+}
+
+function showHint() {
+  document.getElementById('mascotMsg').textContent = '💡 ' + QUESTIONS[idx].tip;
+  document.getElementById('hintBtn').style.display = 'none';
+}
+
+function selectOption(choice, btn) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[idx];
+  const t = teams[currentTeam()];
+  const allBtns = document.querySelectorAll('.opt-btn');
+  allBtns.forEach(b => b.disabled = true);
+  document.getElementById('hintBtn').style.display = 'none';
+  const fb = document.getElementById('fbBox');
+
+  if (choice === q.ans) {
+    btn.classList.add('correct');
+    t.streak++;
+    t.score += 10 + (t.streak >= 2 ? 5 : 0);
+    fb.className = 'fb-box ok';
+    fb.textContent = '✔ ' + q.fb;
+    document.getElementById('mascotMsg').textContent = '🎉 رائع جداً! إجابة مهندس محترف!';
+    playTone(true); launchConfetti();
+  } else {
+    btn.classList.add('wrong');
+    allBtns.forEach(b => { if (+b.dataset.opt === q.ans) b.classList.add('correct'); });
+    t.streak = 0;
+    fb.className = 'fb-box err';
+    fb.textContent = '💡 الإجابة الصحيحة هي (' + q.opts[q.ans] + '). ' + q.fb;
+    document.getElementById('mascotMsg').textContent = '💪 لا بأس! تعلّمنا معلومة مهمة للمحطة القادمة!';
+    playTone(false);
+  }
+  renderScores();
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  document.getElementById('nextBtn').textContent = (idx === QUESTIONS.length - 1) ? 'عرض النتيجة النهائية 🏆' : 'المحطة التالية ⬅️';
+}
+
+function nextQuestion() {
+  idx++;
+  if (idx < QUESTIONS.length) { renderQuestion(); return; }
+  document.getElementById('trackFill').style.width = '100%';
+  const last = document.getElementById('st_' + (QUESTIONS.length - 1));
+  last.className = 'station-dot done'; last.textContent = '✔';
+  document.getElementById('quizStage').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'block';
+  renderScores();
+
+  const ranked = teams.map((t, i) => ({i, score: t.score})).sort((a, b) => b.score - a.score);
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  const medals = ['🥇', '🥈', '🥉', '🏅'];
+  if (numTeams > 1) {
+    ranked.forEach((r, k) => {
+      const row = document.createElement('div');
+      row.className = 'board-row';
+      row.style.background = TEAM_COLORS[r.i];
+      row.innerHTML = `<span>${medals[k]} ${teamName(r.i)}</span><span>${AR(r.score)} نقطة</span>`;
+      board.appendChild(row);
+    });
+    const top = ranked.filter(r => r.score === ranked[0].score);
+    document.getElementById('finalSummary').textContent = top.length > 1 ? 'تعادل في الصدارة! 🤝' : 'الفائز: ' + teamName(ranked[0].i) + ' 🎉';
+    document.getElementById('rankBadge').textContent = '👑 وسام «كبير مهندسي المقياس» لـ ' + top.map(r => teamName(r.i)).join(' و');
+  } else {
+    const score = teams[0].score;
+    document.getElementById('finalSummary').textContent = `مجموع نقاطك: ${AR(score)} نقطة من أصل ${AR(115)} نقطة!`;
+    let rank = '🌟 وسام مهندس المقياس الصاعد';
+    if (score >= 85) rank = '👑 وسام كبير مهندسي المقياس (امتياز!)';
+    else if (score >= 60) rank = '🏅 وسام مهندس الخرائط المبدع';
+    document.getElementById('rankBadge').textContent = rank;
+  }
+  launchConfetti();
+}
+
+function restartGame() {
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('quizStage').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'block';
+  document.getElementById('teamScores').innerHTML = '';
+}
+</script>
+</body>
+</html>
